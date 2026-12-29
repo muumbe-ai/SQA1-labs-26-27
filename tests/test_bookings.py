@@ -42,3 +42,20 @@ def test_bookings_cannot_exceed_capacity(client, alice, bob, event, second_party
     login(client, "carol")
     client.post(f"/events/{event.id}/book", data={"party_size": str(second_party)})
     assert sum(b.party_size for b in Booking.query.all()) == expected_total
+
+
+def test_user_cannot_book_the_same_event_twice(client, alice, bob, event):
+    # R3: one booking per user per event. There is room for both, so only R3 can reject it
+    login(client, "bob")
+    client.post(f"/events/{event.id}/book", data={"party_size": "1"})
+    response = client.post(f"/events/{event.id}/book", data={"party_size": "2"},
+                           follow_redirects=True)
+    assert b"You already have a booking for this event." in response.data
+    assert [b.party_size for b in Booking.query.all()] == [1]
+
+
+def test_two_users_can_book_the_same_event(client, alice, bob, event):
+    for name in ("alice", "bob"):
+        login(client, name)
+        client.post(f"/events/{event.id}/book", data={"party_size": "1"})
+    assert Booking.query.count() == 2
