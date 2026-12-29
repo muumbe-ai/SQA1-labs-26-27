@@ -1,7 +1,10 @@
 # Tests generated with an AI coding assistant.
+from datetime import timedelta
+
 import pytest
 
-from app.models import Booking
+from app.extensions import db
+from app.models import Booking, utcnow
 from conftest import login, make_user
 
 
@@ -59,3 +62,21 @@ def test_two_users_can_book_the_same_event(client, alice, bob, event):
         login(client, name)
         client.post(f"/events/{event.id}/book", data={"party_size": "1"})
     assert Booking.query.count() == 2
+
+
+def test_started_event_cannot_be_booked(client, alice, bob, event):
+    event.starts_at = utcnow() - timedelta(minutes=1)
+    db.session.commit()
+    login(client, "bob")
+    response = client.post(f"/events/{event.id}/book", data={"party_size": "1"},
+                           follow_redirects=True)
+    assert b"This event has already started." in response.data
+    assert Booking.query.count() == 0
+
+
+def test_event_about_to_start_can_be_booked(client, alice, bob, event):
+    event.starts_at = utcnow() + timedelta(minutes=5)
+    db.session.commit()
+    login(client, "bob")
+    client.post(f"/events/{event.id}/book", data={"party_size": "1"})
+    assert Booking.query.count() == 1
