@@ -16,6 +16,8 @@ dev = [
     "mutmut",
     "bandit",
     "pip-audit",
+    "ruff",
+    "radon",
 ]
 
 [tool.uv]
@@ -29,3 +31,10 @@ testpaths = ["tests"]
 source_paths = ["app/"]
 only_mutate = ["app/booking_rules.py"]
 pytest_add_cli_args_test_selection = ["tests/test_booking_rules.py"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["labs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
