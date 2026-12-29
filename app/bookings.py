@@ -7,7 +7,7 @@ from sqlalchemy import text
 
 from .auth import login_required
 from .extensions import db
-from .models import Booking, Event
+from .models import Booking, Event, utcnow
 
 bp = Blueprint("bookings", __name__)
 
@@ -32,6 +32,10 @@ def book(event_id):
     remaining = event.capacity - booked
     if party_size > remaining:
         flash("Sorry, there are not enough places left.")
+        return redirect(url_for("events.view", event_id=event_id))
+
+    if event.starts_at <= utcnow():
+        flash("This event has already started.")
         return redirect(url_for("events.view", event_id=event_id))
 
     if any(b.user_id == g.user.id for b in event.bookings):
