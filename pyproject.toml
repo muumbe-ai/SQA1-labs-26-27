@@ -13,6 +13,8 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest==9.1.1",
+    "pytest-cov",
+    "mutmut",
 ]
 
 [tool.uv]
@@ -21,3 +23,8 @@ package = false
 [tool.pytest.ini_options]
 pythonpath = [".", "tests"]
 testpaths = ["tests"]
+
+[tool.mutmut]
+source_paths = ["app/"]
+only_mutate = ["app/booking_rules.py"]
+pytest_add_cli_args_test_selection = ["tests/test_booking_rules.py"]
