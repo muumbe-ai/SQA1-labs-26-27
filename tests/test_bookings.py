@@ -80,3 +80,20 @@ def test_event_about_to_start_can_be_booked(client, alice, bob, event):
     login(client, "bob")
     client.post(f"/events/{event.id}/book", data={"party_size": "1"})
     assert Booking.query.count() == 1
+
+
+@pytest.mark.parametrize("party_size, message", [
+    ("0", b"Please book at least one place."),
+    ("-3", b"Please book at least one place."),
+    ("5", b"You can book at most 4 places."),
+    ("", b"Please enter a number of places."),
+    ("abc", b"Please enter a number of places."),
+])
+def test_invalid_party_size_is_rejected(client, alice, bob, event, party_size, message):
+    client.application.config["PROPAGATE_EXCEPTIONS"] = False  # see a crash as a 500 page
+    login(client, "bob")
+    response = client.post(f"/events/{event.id}/book", data={"party_size": party_size},
+                           follow_redirects=True)
+    assert response.status_code == 200
+    assert message in response.data
+    assert Booking.query.count() == 0
